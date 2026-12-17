@@ -1,0 +1,1140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Jump Adventure</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#101b3d,#253e72);
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 950px;
+    background: #17264a;
+    border: 2px solid #4267a8;
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 15px 45px #0008;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+h1 {
+    color: #ffd84d;
+    font-size: clamp(22px,4vw,34px);
+}
+
+.stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.stat {
+    background: #263d70;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.stat span {
+    color: #ffd84d;
+}
+
+.canvas-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 3px solid #5678b4;
+    background: #7edbff;
+}
+
+canvas {
+    width: 100%;
+    display: block;
+    touch-action: none;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    background: #101b3dcc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+}
+
+.overlay-content h2 {
+    font-size: clamp(25px,5vw,42px);
+    color: #ffd84d;
+    margin-bottom: 15px;
+}
+
+.overlay-content p {
+    margin-bottom: 18px;
+    line-height: 1.7;
+}
+
+.hidden {
+    display: none !important;
+}
+
+button {
+    border: none;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.start-btn {
+    background: #ffd43b;
+    color: #202c50;
+    font-size: 18px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.controls button {
+    background: #31548d;
+    color: white;
+}
+
+.controls .jump-btn {
+    background: #00bfa5;
+}
+
+.instructions {
+    text-align: center;
+    color: #c9d8f5;
+    font-size: 13px;
+    margin-top: 15px;
+    line-height: 1.7;
+}
+
+@media(max-width:500px) {
+    .game-container {
+        padding: 10px;
+    }
+
+    .stat {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    button {
+        padding: 11px 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <div class="header">
+        <h1>🚀 SUPER JUMP</h1>
+
+        <div class="stats">
+            <div class="stat">⭐ Score: <span id="score">0</span></div>
+            <div class="stat">🪙 Coins: <span id="coins">0</span></div>
+            <div class="stat">🏆 Best: <span id="best">0</span></div>
+            <div class="stat">❤️ Lives: <span id="lives">3</span></div>
+        </div>
+    </div>
+
+    <div class="canvas-wrap">
+
+        <canvas id="gameCanvas" width="900" height="420"></canvas>
+
+        <div class="overlay" id="overlay">
+            <div class="overlay-content">
+                <h2 id="overlayTitle">SUPER JUMP ADVENTURE</h2>
+                <p id="overlayText">
+                    Jump over obstacles and collect coins!<br>
+                    Can you beat your High Score?
+                </p>
+                <button class="start-btn" id="startBtn">
+                    ▶ PLAY GAME
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="controls">
+        <button class="jump-btn" id="jumpBtn">⬆ JUMP</button>
+        <button id="pauseBtn">⏸ PAUSE</button>
+        <button id="soundBtn">🔊 SOUND ON</button>
+        <button id="restartBtn">🔄 RESTART</button>
+    </div>
+
+    <div class="instructions">
+        💻 Keyboard: SPACE / UP ARROW = JUMP<br>
+        📱 Mobile: Tap the JUMP button or game screen<br>
+        🪙 Collect coins and avoid obstacles!
+    </div>
+
+</div>
+
+<script>
+
+// =================================
+// 1. GAME SETUP
+// =================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const scoreText = document.getElementById("score");
+const coinsText = document.getElementById("coins");
+const bestText = document.getElementById("best");
+const livesText = document.getElementById("lives");
+
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayText = document.getElementById("overlayText");
+
+const startBtn = document.getElementById("startBtn");
+const jumpBtn = document.getElementById("jumpBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const soundBtn = document.getElementById("soundBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const groundY = 350;
+
+let gameRunning = false;
+let gameOver = false;
+let paused = false;
+let soundOn = true;
+
+let score = 0;
+let coins = 0;
+let lives = 3;
+let best = 0;
+
+try {
+    best = Number(localStorage.getItem("superJumpBest")) || 0;
+} catch (e) {}
+
+bestText.textContent = best;
+
+
+// =================================
+// 2. PLAYER
+// =================================
+
+const player = {
+    x: 110,
+    y: groundY - 55,
+    width: 43,
+    height: 55,
+    velocityY: 0,
+    gravity: 0.75,
+    jumpPower: -15,
+    grounded: true,
+    invincible: 0
+};
+
+
+// =================================
+// 3. GAME VARIABLES
+// =================================
+
+let obstacles = [];
+let coinItems = [];
+let particles = [];
+let clouds = [];
+
+let speed = 5;
+let frame = 0;
+let obstacleTimer = 0;
+let coinTimer = 0;
+let animationId = null;
+let lastTime = 0;
+
+for (let i = 0; i < 7; i++) {
+    clouds.push({
+        x: Math.random() * W,
+        y: 35 + Math.random() * 130,
+        size: 20 + Math.random() * 25
+    });
+}
+
+
+// =================================
+// 4. SOUND EFFECT
+// =================================
+
+let audioContext;
+
+function playSound(frequency = 400, duration = 0.12) {
+
+    if (!soundOn) return;
+
+    try {
+
+        const AudioClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioClass) return;
+
+        if (!audioContext) {
+            audioContext = new AudioClass();
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.frequency.value = frequency;
+
+        gain.gain.setValueAtTime(
+            0.12, audioContext.currentTime
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + duration
+        );
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+
+    } catch (e) {}
+}
+
+
+// =================================
+// 5. RESET GAME
+// =================================
+
+function resetGame() {
+
+    score = 0;
+    coins = 0;
+    lives = 3;
+
+    speed = 5;
+    frame = 0;
+
+    obstacles = [];
+    coinItems = [];
+    particles = [];
+
+    obstacleTimer = 0;
+    coinTimer = 0;
+
+    player.y = groundY - player.height;
+    player.velocityY = 0;
+    player.grounded = true;
+    player.invincible = 0;
+
+    updateUI();
+}
+
+
+// =================================
+// 6. UPDATE SCORE
+// =================================
+
+function updateUI() {
+
+    scoreText.textContent = score;
+    coinsText.textContent = coins;
+    livesText.textContent = lives;
+    bestText.textContent = best;
+
+}
+
+
+// =================================
+// 7. START GAME
+// =================================
+
+function startGame() {
+
+    cancelAnimationFrame(animationId);
+
+    resetGame();
+
+    gameRunning = true;
+    gameOver = false;
+    paused = false;
+
+    overlay.classList.add("hidden");
+
+    pauseBtn.textContent = "⏸ PAUSE";
+
+    lastTime = 0;
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+
+// =================================
+// 8. PLAYER JUMP
+// =================================
+
+function jump() {
+
+    if (!gameRunning || paused || gameOver) return;
+
+    if (player.grounded) {
+
+        player.velocityY = player.jumpPower;
+        player.grounded = false;
+
+        playSound(500, 0.15);
+
+        createParticles(
+            player.x + 20,
+            groundY - 5,
+            "#ffffff",
+            5
+        );
+    }
+}
+
+
+// =================================
+// 9. OBSTACLE GENERATION
+// =================================
+
+function createObstacle() {
+
+    const height = 35 + Math.random() * 25;
+
+    obstacles.push({
+        x: W + 30,
+        y: groundY - height,
+        width: 32,
+        height: height
+    });
+
+}
+
+
+// =================================
+// 10. COIN GENERATION
+// =================================
+
+function createCoin() {
+
+    const y = groundY - 100 - Math.random() * 100;
+
+    coinItems.push({
+        x: W + 30,
+        y: y,
+        radius: 12,
+        collected: false
+    });
+
+}
+
+
+// =================================
+// 11. PARTICLES
+// =================================
+
+function createParticles(x, y, color, count) {
+
+    for (let i = 0; i < count; i++) {
+
+        particles.push({
+            x: x,
+            y: y,
+            vx: (Math.random() - 0.5) * 5,
+            vy: (Math.random() - 0.5) * 5,
+            life: 25,
+            color: color
+        });
+
+    }
+
+}
+
+
+// =================================
+// 12. COLLISION DETECTION
+// =================================
+
+function collision(a, b) {
+
+    return (
+        a.x + 7 < b.x + b.width - 4 &&
+        a.x + a.width - 7 > b.x + 4 &&
+        a.y + 7 < b.y + b.height &&
+        a.y + a.height > b.y + 5
+    );
+
+}
+
+
+// =================================
+// 13. GAME OVER
+// =================================
+
+function endGame() {
+
+    gameRunning = false;
+    gameOver = true;
+
+    if (score > best) {
+
+        best = score;
+
+        try {
+            localStorage.setItem("superJumpBest", best);
+        } catch (e) {}
+
+    }
+
+    updateUI();
+
+    playSound(130, 0.5);
+
+    overlayTitle.textContent = "💥 GAME OVER!";
+
+    overlayText.innerHTML =
+        "Your Score: " + score +
+        "<br>Coins Collected: " + coins +
+        "<br>🏆 Best Score: " + best;
+
+    startBtn.textContent = "🔄 PLAY AGAIN";
+
+    overlay.classList.remove("hidden");
+
+}
+
+
+// =================================
+// 14. UPDATE GAME
+// =================================
+
+function update(delta) {
+
+    frame += delta;
+
+    // Score
+    score += delta * 0.01;
+    score = Math.floor(score);
+
+    // Speed
+    speed = Math.min(5 + score * 0.015, 12);
+
+    // Player Physics
+    player.velocityY += player.gravity * delta / 16.67;
+
+    player.y += player.velocityY * delta / 16.67;
+
+    if (player.y + player.height >= groundY) {
+
+        player.y = groundY - player.height;
+        player.velocityY = 0;
+        player.grounded = true;
+
+    }
+
+    if (player.invincible > 0) {
+        player.invincible -= delta;
+    }
+
+    // Obstacle Creation
+    obstacleTimer += delta;
+
+    if (obstacleTimer > 1300 + Math.random() * 600) {
+
+        createObstacle();
+        obstacleTimer = 0;
+
+    }
+
+    // Coin Creation
+    coinTimer += delta;
+
+    if (coinTimer > 1400) {
+
+        createCoin();
+        coinTimer = 0;
+
+    }
+
+    // Move Obstacles
+    obstacles.forEach((obstacle, index) => {
+
+        obstacle.x -= speed * delta / 16.67;
+
+        if (
+            collision(player, obstacle) &&
+            player.invincible <= 0
+        ) {
+
+            lives--;
+
+            player.invincible = 1200;
+
+            createParticles(
+                player.x + 20,
+                player.y + 20,
+                "#ff5555",
+                15
+            );
+
+            obstacles.splice(index, 1);
+
+            playSound(180, 0.25);
+
+            if (lives <= 0) {
+                endGame();
+            }
+
+            updateUI();
+            return;
+
+        }
+
+        if (obstacle.x + obstacle.width < 0) {
+            obstacles.splice(index, 1);
+        }
+
+    });
+
+    // Move Coins
+    coinItems.forEach((coin, index) => {
+
+        coin.x -= speed * delta / 16.67;
+
+        const dx = player.x + player.width / 2 - coin.x;
+        const dy = player.y + player.height / 2 - coin.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 35) {
+
+            coins++;
+            score += 10;
+
+            createParticles(
+                coin.x,
+                coin.y,
+                "#ffd700",
+                10
+            );
+
+            playSound(850, 0.15);
+
+            coinItems.splice(index, 1);
+
+            updateUI();
+            return;
+
+        }
+
+        if (coin.x < -20) {
+            coinItems.splice(index, 1);
+        }
+
+    });
+
+    // Particles
+    particles.forEach((p, index) => {
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+
+        if (p.life <= 0) {
+            particles.splice(index, 1);
+        }
+
+    });
+
+    // Clouds
+    clouds.forEach(cloud => {
+
+        cloud.x -= 0.5 * delta / 16.67;
+
+        if (cloud.x < -100) {
+            cloud.x = W + 50;
+        }
+
+    });
+
+    updateUI();
+
+}
+
+
+// =================================
+// 15. DRAW BACKGROUND
+// =================================
+
+function drawBackground() {
+
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+
+    sky.addColorStop(0, "#58c8ff");
+    sky.addColorStop(1, "#c7f4ff");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun
+    ctx.fillStyle = "#ffe66d";
+    ctx.beginPath();
+    ctx.arc(760, 75, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clouds
+    clouds.forEach(cloud => {
+
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+
+        ctx.beginPath();
+
+        ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+        ctx.arc(cloud.x + 25, cloud.y - 10, cloud.size * 0.8, 0, Math.PI * 2);
+        ctx.arc(cloud.x + 45, cloud.y, cloud.size, 0, Math.PI * 2);
+
+        ctx.fill();
+
+    });
+
+    // Mountains
+    ctx.fillStyle = "#83c5a2";
+
+    ctx.beginPath();
+    ctx.moveTo(0, 320);
+    ctx.lineTo(160, 170);
+    ctx.lineTo(300, 320);
+    ctx.lineTo(450, 190);
+    ctx.lineTo(650, 320);
+    ctx.lineTo(800, 190);
+    ctx.lineTo(900, 300);
+    ctx.lineTo(900, 420);
+    ctx.lineTo(0, 420);
+    ctx.fill();
+
+    // Ground
+    ctx.fillStyle = "#4caf50";
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    ctx.fillStyle = "#267a39";
+    ctx.fillRect(0, groundY, W, 8);
+
+    // Ground pattern
+    ctx.fillStyle = "#a6e36a";
+
+    for (let x = 0; x < W; x += 40) {
+
+        let offset = (frame * speed * 0.5 + x) % W;
+
+        ctx.fillRect(W - offset, groundY + 20, 15, 4);
+
+    }
+
+}
+
+
+// =================================
+// 16. DRAW PLAYER
+// =================================
+
+function drawPlayer() {
+
+    if (
+        player.invincible > 0 &&
+        Math.floor(player.invincible / 100) % 2 === 0
+    ) {
+        return;
+    }
+
+    ctx.save();
+
+    ctx.translate(player.x, player.y);
+
+    // Body
+    ctx.fillStyle = "#ff8c32";
+
+    ctx.beginPath();
+    ctx.roundRect(7, 15, 32, 35, 9);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#ffd2a1";
+
+    ctx.beginPath();
+    ctx.arc(23, 11, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair
+    ctx.fillStyle = "#54321e";
+
+    ctx.beginPath();
+    ctx.arc(21, 3, 10, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = "#222";
+
+    ctx.beginPath();
+    ctx.arc(28, 11, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    ctx.strokeStyle = "#233f80";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(15, 48);
+    ctx.lineTo(10, 55);
+
+    ctx.moveTo(30, 48);
+    ctx.lineTo(36, 55);
+
+    ctx.stroke();
+
+    // Shoes
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+
+    ctx.moveTo(7, 56);
+    ctx.lineTo(15, 56);
+
+    ctx.moveTo(33, 56);
+    ctx.lineTo(41, 56);
+
+    ctx.stroke();
+
+    ctx.restore();
+
+}
+
+
+// =================================
+// 17. DRAW OBSTACLES
+// =================================
+
+function drawObstacles() {
+
+    obstacles.forEach(obstacle => {
+
+        ctx.fillStyle = "#168b45";
+
+        ctx.beginPath();
+
+        ctx.roundRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+            8
+        );
+
+        ctx.fill();
+
+        ctx.fillStyle = "#5ad77b";
+
+        ctx.fillRect(
+            obstacle.x + 7,
+            obstacle.y + 8,
+            5,
+            obstacle.height - 15
+        );
+
+    });
+
+}
+
+
+// =================================
+// 18. DRAW COINS
+// =================================
+
+function drawCoins() {
+
+    coinItems.forEach(coin => {
+
+        ctx.fillStyle = "#ffbd18";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            coin.x,
+            coin.y,
+            coin.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.strokeStyle = "#fff1a3";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 15px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillText("$", coin.x, coin.y);
+
+    });
+
+}
+
+
+// =================================
+// 19. DRAW PARTICLES
+// =================================
+
+function drawParticles() {
+
+    particles.forEach(p => {
+
+        ctx.globalAlpha = p.life / 25;
+
+        ctx.fillStyle = p.color;
+
+        ctx.fillRect(p.x, p.y, 6, 6);
+
+    });
+
+    ctx.globalAlpha = 1;
+
+}
+
+
+// =================================
+// 20. DRAW GAME
+// =================================
+
+function draw() {
+
+    drawBackground();
+    drawCoins();
+    drawObstacles();
+    drawPlayer();
+    drawParticles();
+
+}
+
+
+// =================================
+// 21. GAME LOOP
+// =================================
+
+function gameLoop(timestamp) {
+
+    if (!gameRunning || paused) return;
+
+    if (!lastTime) lastTime = timestamp;
+
+    const delta = Math.min(timestamp - lastTime, 40);
+
+    lastTime = timestamp;
+
+    update(delta);
+
+    draw();
+
+    if (gameRunning) {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+
+}
+
+
+// =================================
+// 22. PAUSE GAME
+// =================================
+
+function togglePause() {
+
+    if (!gameRunning || gameOver) return;
+
+    paused = !paused;
+
+    if (paused) {
+
+        cancelAnimationFrame(animationId);
+
+        pauseBtn.textContent = "▶ RESUME";
+
+        overlayTitle.textContent = "⏸ GAME PAUSED";
+        overlayText.textContent = "Take a break!";
+
+        startBtn.textContent = "▶ RESUME GAME";
+
+        overlay.classList.remove("hidden");
+
+    } else {
+
+        overlay.classList.add("hidden");
+
+        pauseBtn.textContent = "⏸ PAUSE";
+
+        lastTime = 0;
+
+        animationId = requestAnimationFrame(gameLoop);
+
+    }
+
+}
+
+
+// =================================
+// 23. BUTTON EVENTS
+// =================================
+
+startBtn.addEventListener("click", () => {
+
+    if (paused) {
+
+        paused = false;
+
+        overlay.classList.add("hidden");
+
+        pauseBtn.textContent = "⏸ PAUSE";
+
+        lastTime = 0;
+
+        animationId = requestAnimationFrame(gameLoop);
+
+    } else {
+
+        startGame();
+
+    }
+
+});
+
+jumpBtn.addEventListener("click", jump);
+
+pauseBtn.addEventListener("click", togglePause);
+
+restartBtn.addEventListener("click", startGame);
+
+soundBtn.addEventListener("click", () => {
+
+    soundOn = !soundOn;
+
+    soundBtn.textContent =
+        soundOn ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+
+    if (soundOn) playSound(500);
+
+});
+
+
+// =================================
+// 24. KEYBOARD CONTROLS
+// =================================
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.code === "Space" ||
+        event.code === "ArrowUp"
+    ) {
+
+        event.preventDefault();
+
+        if (!gameRunning && !gameOver) {
+            startGame();
+        } else {
+            jump();
+        }
+
+    }
+
+    if (event.code === "Escape") {
+        togglePause();
+    }
+
+});
+
+
+// =================================
+// 25. MOBILE TOUCH CONTROLS
+// =================================
+
+canvas.addEventListener("pointerdown", event => {
+
+    if (!gameRunning && !gameOver) {
+        startGame();
+    } else {
+        jump();
+    }
+
+});
+
+
+// =================================
+// 26. INITIAL SCREEN
+// =================================
+
+draw();
+updateUI();
+
+</script>
+
+</body>
+</html>
